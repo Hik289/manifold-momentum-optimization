@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: If you use this repository, please cite it using the metadata below.
+title: 'BuresMomentum: A Matrix Optimizer with Bures–Wasserstein Covariance Updates'
+type: software
+authors:
+- name: BuresMomentum contributors
+repository-code: https://github.com/Hik289/manifold-momentum-optimization

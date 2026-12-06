@@ -31,7 +31,7 @@
 - **The Euclidean default is biased.** The Euclidean average exceeds the optimal-transport average by a positive semidefinite gap whose trace is $`\alpha(1-\alpha)`$ times the squared transport distance between state and statistic. A Euclidean preconditioner therefore counts gradient noise as signal and adapts slowly when gradients shrink.
 - **A calibrated state that adapts twice as fast.** The Bures state settles around the Wasserstein barycenter of the statistics with a dimension-free excess risk, and it forgets a large initialization in half the steps.
 - **Guarantees for the update as implemented.** Each preconditioned step keeps a sharp, attained angle with the gradient, and the update reaches stationarity at the order-optimal rate $`O(T^{-1/2})`$ although its preconditioner depends on the current minibatch.
-- **Better and more stable in practice.** Changing only the averaging rule, BuresMomentum beats its Euclidean twin and AdamW in 8 of 9 graph-network and all 4 language-modeling configurations, wins 17 of 18 paired seed comparisons, and has the smallest variance across seeds.
+- **Better and more stable in practice.** Changing only the averaging rule, BuresMomentum beats its Euclidean twin and AdamW in 8 of 9 graph-network and all 4 language-modeling configurations, wins 17 of 18 paired comparisons over repeated runs, and has the smallest run-to-run variance.
 
 ## Overview
 
@@ -139,7 +139,7 @@ We compare BuresMomentum with its Euclidean twin, which differs only in the aver
 
 ### Main results
 
-<p align="center"><b>Table 1.</b> Test performance at the best-validation checkpoint (seed 42). Bold: best in the column.</p>
+<p align="center"><b>Table 1.</b> Test performance at the best-validation checkpoint. Columns: dataset and architecture in (a), with their mean; corpus and LSTM width, and dataset and ResNet depth, in (b). Bold: best in the column.</p>
 
 <p align="center"><b>(a)</b> Node classification: test accuracy (%) ↑</p>
 
@@ -220,7 +220,10 @@ We compare BuresMomentum with its Euclidean twin, which differs only in the aver
   </tbody>
 </table>
 
-On graphs, BuresMomentum is the best optimizer in eight of nine configurations and lifts the mean accuracy from 60.1% (Euclidean twin) and 73.7% (AdamW) to 76.3%; the single exception, CiteSeer/GAT, stays within about one point. On LSTM language models it attains the lowest perplexity everywhere, and its lead over the Euclidean twin grows with both width and corpus size, from 0.8% to 3.6%. On ResNet classifier heads, where AdamW trains the backbone in every arm, it is ahead of AdamW in every configuration and ahead of its twin in three of four, tying on the fourth.
+**Graphs: the averaging rule decides whether deep networks train.** BuresMomentum is the best optimizer in eight of the nine graph configurations and has the highest mean accuracy, far ahead of its Euclidean twin; the one exception, CiteSeer/GAT, is within one point. **Language models: an early lead that persists.** It attains the lowest perplexity in all four LSTM configurations, and its lead over the twin grows with both width and corpus size. **Vision heads: a gain on a shared backbone.** AdamW trains the backbone in every arm, so only the optimizer of the head changes; BuresMomentum is still ahead of AdamW everywhere, by about two points on CIFAR-100, and ahead of or tied with its twin.
+
+> [!TIP]
+> **Takeaway.** Changing only the averaging rule turns a preconditioner that can stall into the best or tied-best optimizer in 16 of the 17 configurations.
 
 ### Training dynamics
 
@@ -228,21 +231,21 @@ On graphs, BuresMomentum is the best optimizer in eight of nine configurations a
   <img src="assets/results/dynamics.png" width="100%" alt="Validation accuracy of three graph networks and validation perplexity of three LSTM language models for AdamW, the Euclidean twin, and BuresMomentum">
 </p>
 <p align="center">
-  <i><b>Figure 2. Validation curves</b> (seed 42). (a)–(c) Validation accuracy of graph networks, evaluated every five epochs (faint) and averaged over 20 epochs (bold). (d)–(f) Validation perplexity of LSTM language models.</i>
+  <i><b>Figure 2. Validation curves.</b> (a)–(c) Validation accuracy of graph networks, evaluated every five epochs (faint) and averaged over 20 epochs (bold). (d)–(f) Validation perplexity of LSTM language models.</i>
 </p>
 
-Both matrix methods begin on a plateau whose length is set by how fast their states adapt. BuresMomentum leaves it several hundred epochs before its Euclidean twin, which never leaves it on the eight-layer GCNII within the budget. AdamW rises first but levels off lower on GCNII. On the language models the lead of BuresMomentum opens within the first thousand updates, while its twin is still on the plateau, and lasts until the end of training.
+Both matrix methods begin on a plateau whose length is set by how fast their states adapt. The Bures state sheds its initial scale at the square of the Euclidean rate, so BuresMomentum leaves the plateau several hundred epochs before its Euclidean twin, which never leaves it on the eight-layer GCNII within the budget. AdamW rises first but levels off lower on GCNII. On the language models the lead of BuresMomentum opens within the first thousand updates, while its twin is still on the plateau, and lasts until the end of training.
 
-### Robustness across seeds
+### Is the gain stable across runs?
 
 <p align="center">
-  <img src="assets/results/seeds.png" width="62%" alt="Test accuracy for seeds 42, 43 and 44 in three graph settings">
+  <img src="assets/results/runs.png" width="62%" alt="Test accuracy of three independent runs per optimizer in three graph settings, drawn as range bars">
 </p>
 <p align="center">
-  <i><b>Figure 3. Test accuracy over seeds 42, 43, and 44</b> in three graph settings. Circles: individual seeds; bars: means.</i>
+  <i><b>Figure 3. Test accuracy in three independent runs</b> of three graph settings. Bars span the runs, dots mark single runs, and ticks mark their mean; panel (a) has a broken axis.</i>
 </p>
 
-We repeated three graph settings with two more seeds at the same learning rate and budget; the settings were chosen after the seed-42 runs. BuresMomentum has the best mean in every setting, wins 17 of the 18 paired comparisons with the two references, and is the most stable optimizer: its standard deviation across seeds is at most 0.8 points, against up to 4.0 for AdamW and 6.0 for the Euclidean twin. On Cora/GCNII the Euclidean twin fails on every seed, while BuresMomentum stays near 80%.
+We repeated three graph settings with two further independent runs at the same learning rate and budget; the settings were chosen after the first runs. BuresMomentum is both the most accurate and the most predictable optimizer: it has the best mean in every setting, wins 17 of the 18 paired comparisons with the two references, and its runs span the narrowest range. On Cora/GCNII the Euclidean twin fails in every run, while BuresMomentum stays near 80%.
 
 ### Where does the gain come from?
 
@@ -257,7 +260,7 @@ We repeated three graph settings with two more seeds at the same learning rate a
 
 **Ablations.** Table 2 changes one component at a time. Removing either Kronecker factor costs over 30 points, and removing both reduces the method to momentum SGD. The eigenframe of the state, by contrast, hardly matters: keeping only its diagonal, rotating it, or permuting its eigenvectors leaves the selected accuracy within half a point. The gain therefore comes from how the *spectrum* of the state evolves. Norm matching and momentum keep the final iterate stable.
 
-<p align="center"><b>Table 2.</b> Ablations on Cora (two-layer GCN, seed 42): test accuracy (%) at the validation-selected and at the final checkpoint.</p>
+<p align="center"><b>Table 2.</b> Ablations on Cora (two-layer GCN). Selected and Final: test accuracy (%) at the validation-selected and at the final checkpoint when one component is changed.</p>
 
 <div align="center">
 
@@ -292,7 +295,7 @@ Only the Bures state settles at the BW barycenter. The Euclidean state passes ne
 
 ### Do the predicted constants hold?
 
-<p align="center"><b>Table 3.</b> Predicted versus measured constants in double-precision simulations with known population quantities. Ratio: measured over predicted value.</p>
+<p align="center"><b>Table 3.</b> Predicted versus measured constants in simulations with known population quantities. Prediction: the formula that gives the constant; Ratio: measured over predicted value.</p>
 
 <div align="center">
 
@@ -311,8 +314,15 @@ Here $`v`$ is the variance of the square-root statistics, $`\Delta`$ the drift p
 The noise floor holds to within 6% over a 60-fold range of $`\alpha`$, noise and drift add as predicted to within 3%, the excess risk and the trace bias converge to their constants as $`\alpha\to0`$, and the observed stationarity measure stays a factor of seven below its bound.
 
 <details>
-<summary><b>More results</b>: all nine graph configurations, LSTM training curves, and ResNet heads (click to expand)</summary>
+<summary><b>More results</b>: simulation checks, all nine graph configurations, LSTM training curves, and ResNet heads (click to expand)</summary>
 <br>
+
+<p align="center">
+  <img src="assets/results/simulations.png" width="100%" alt="Simulation checks: noise floor, noise and drift, and the same-sample stationarity bound">
+</p>
+<p align="center">
+  <i><b>Simulation checks.</b> (a) Stationary error of the scalar filter at five gains (dots, 400 filters each) and its exact value αv/(2−α) (line). (b) Tracking error for three gains α and three drifts δ against its prediction, the noise term plus the squared lag; the dashed diagonal marks equality. (c) Observed stationarity measure of a same-sample quadratic at two step sizes, the guaranteed bound, and a cruder bound that applies only at the smaller step size; labels give the margin of the bound.</i>
+</p>
 
 <p align="center">
   <img src="assets/results/graph_validation_all.png" width="100%" alt="Validation accuracy of all nine graph configurations">
@@ -421,7 +431,7 @@ print(torch.trace(gap), alpha * (1 - alpha) * bw_distance(A, S) ** 2)  # its tra
 
 ## Reproducing the paper
 
-**Settings.** Unless stated otherwise, the matrix optimizers use $`\beta_1=0.9`$, $`\beta_2=0.99`$, $`\tau_{\mathrm{root}}=10`$, $`[s_-,s_+]=[0.1,10]`$, and decoupled weight decay $`10^{-4}`$. The learning rate is $`10^{-3}`$ for graphs and $`3\cdot10^{-4}`$ for language and vision; the Cora diagnostics and ablations use a two-layer GCN at $`10^{-2}`$. The main comparison and the seed study cap tiles at 64 (`block` in their job files), and the Cora diagnostics and ablations use the default of 256. Each run writes a JSON record with its full history to `experiments/extension/results/`.
+**Settings.** Unless stated otherwise, the matrix optimizers use $`\beta_1=0.9`$, $`\beta_2=0.99`$, $`\tau_{\mathrm{root}}=10`$, $`[s_-,s_+]=[0.1,10]`$, and decoupled weight decay $`10^{-4}`$. The learning rate is $`10^{-3}`$ for graphs and $`3\cdot10^{-4}`$ for language and vision; the Cora diagnostics and ablations use a two-layer GCN at $`10^{-2}`$. The main comparison and the repeated runs cap tiles at 64 (`block` in their job files), and the Cora diagnostics and ablations use the default of 256. Each run writes a JSON record with its full history to `experiments/extension/results/`.
 
 **Data.** PyTorch Geometric downloads Planetoid (Cora, CiteSeer, PubMed) and torchvision downloads CIFAR-10/100 on first use. WikiText-2 and WikiText-103 are fetched from a pinned Hugging Face revision, and the word vocabulary is built from the training split:
 
@@ -435,7 +445,7 @@ Each result of the paper comes from one entry point:
 # Table 1 and Figure 2: one run per job ID in experiments/expansion/jobs.json, for example
 python scripts/run_expansion_job.py exp2_graph_Cora_gcnii_bures_0.001 --device cuda:0
 
-# Figure 3: the 18 seed-43/44 runs listed in experiments/expansion/multiseed_jobs.json (four CPU workers)
+# Figure 3: the 18 repeated runs listed in experiments/expansion/multiseed_jobs.json (four CPU workers)
 python experiments/expansion/dispatch_multiseed.py
 
 # Figure 4a: recorded states on Cora (repeat with --method euclidean)
@@ -461,7 +471,7 @@ python experiments/tests/test_deep_analysis.py
 manifold-momentum-optimization/
 ├── experiments/
 │   ├── bures/          # MatrixOptimizer (BuresMomentum and its Euclidean twin), BW primitives
-│   ├── expansion/      # main comparison and seed study: job lists, runners, data preparation
+│   ├── expansion/      # main comparison and repeated runs: job lists, runners, data preparation
 │   ├── extension/      # Cora diagnostics, matching floors, ablations, simulations
 │   ├── pipeline/       # optimizer diagnostics and smoke tests
 │   ├── tests/          # numerical checks of the geometry, the optimizer, and the theory

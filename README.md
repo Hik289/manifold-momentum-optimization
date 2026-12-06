@@ -18,7 +18,7 @@
   <a href="#results">Results</a> &nbsp;·&nbsp;
   <a href="#installation">Installation</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#reproducing-the-paper">Reproduce</a> &nbsp;·&nbsp;
+  <a href="#reproducing-the-results">Reproduce</a> &nbsp;·&nbsp;
   <a href="#citation">Citation</a>
 </p>
 
@@ -121,7 +121,7 @@ The boxed line is the only one that differs from the Euclidean twin. Parameters 
 
 ## Theory at a glance
 
-The paper states these results precisely in Section 4 and proves them in Appendices B–D; the scripts in [`experiments/tests/`](experiments/tests) check the key identities numerically.
+The results are stated precisely and proved in the accompanying paper; the scripts in [`experiments/tests/`](experiments/tests) check the key identities numerically.
 
 | Result | Statement (informal) and what it means for the optimizer |
 |:--|:--|
@@ -386,14 +386,14 @@ for step in range(200):
     optimizer.step()
 ```
 
-To keep some matrices on AdamW, such as embeddings or a convolutional backbone, pass only the chosen parameters to `MatrixOptimizer` and give the rest to `torch.optim.AdamW`, as in the language-model and vision experiments of the paper. A small CPU demo runs without downloading any data:
+To keep some matrices on AdamW, such as embeddings or a convolutional backbone, pass only the chosen parameters to `MatrixOptimizer` and give the rest to `torch.optim.AdamW`, as in the language-model and vision experiments above. A small CPU demo runs without downloading any data:
 
 ```bash
 python examples/quickstart.py
 ```
 
 <details>
-<summary><b>Optimizer arguments</b> and their symbols in the paper (click to expand)</summary>
+<summary><b>Optimizer arguments</b> and their mathematical symbols (click to expand)</summary>
 <br>
 
 | Argument | Symbol | Default | Role |
@@ -429,7 +429,7 @@ print(torch.linalg.eigvalsh(gap).min() >= -1e-12)                    # the gap i
 print(torch.trace(gap), alpha * (1 - alpha) * bw_distance(A, S) ** 2)  # its trace is the transport energy
 ```
 
-## Reproducing the paper
+## Reproducing the results
 
 **Settings.** Unless stated otherwise, the matrix optimizers use $`\beta_1=0.9`$, $`\beta_2=0.99`$, $`\tau_{\mathrm{root}}=10`$, $`[s_-,s_+]=[0.1,10]`$, and decoupled weight decay $`10^{-4}`$. The learning rate is $`10^{-3}`$ for graphs and $`3\cdot10^{-4}`$ for language and vision; the Cora diagnostics and ablations use a two-layer GCN at $`10^{-2}`$. The main comparison and the repeated runs cap tiles at 64 (`block` in their job files), and the Cora diagnostics and ablations use the default of 256. Each run writes a JSON record with its full history to `experiments/extension/results/`.
 
@@ -439,7 +439,7 @@ print(torch.trace(gap), alpha * (1 - alpha) * bw_distance(A, S) ** 2)  # its tra
 python experiments/expansion/prepare_data.py
 ```
 
-Each result of the paper comes from one entry point:
+Each result above comes from one entry point:
 
 ```bash
 # Table 1 and Figure 2: one run per job ID in experiments/expansion/jobs.json, for example
@@ -475,7 +475,7 @@ manifold-momentum-optimization/
 │   ├── extension/      # Cora diagnostics, matching floors, ablations, simulations
 │   ├── pipeline/       # optimizer diagnostics and smoke tests
 │   ├── tests/          # numerical checks of the geometry, the optimizer, and the theory
-│   └── ...             # earlier exploratory studies, not part of the paper
+│   └── ...             # earlier exploratory studies, not used in the results above
 ├── data/synthetic/     # SPD sequence generators and an independent NumPy BW implementation
 ├── examples/           # quickstart.py: a CPU demo without downloads
 ├── scripts/            # run_expansion_job.py: one main-comparison job by its ID

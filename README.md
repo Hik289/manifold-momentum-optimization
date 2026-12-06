@@ -1,7 +1,7 @@
-<h1 align="center">BuresMomentum: Optimal-Transport Averaging<br>for Matrix Preconditioners</h1>
+<h1 align="center">BuresMomentum: Optimal-Transport Averaging for Adaptive Optimization</h1>
 
 <p align="center">
-  <i>A one-line, hyperparameter-free change to Shampoo-type optimizers:<br>average the preconditioner's statistics along the Bures–Wasserstein geodesic.</i>
+  <i>A one-line, hyperparameter-free change to Shampoo-type optimizers that averages the preconditioner's statistics along the Bures–Wasserstein geodesic.</i>
 </p>
 
 <p align="center">
@@ -26,12 +26,12 @@
   <img src="assets/fig_buresmomentum_method.png" width="100%" alt="BuresMomentum at a glance: the gradient forms the momentum and two SPD statistics, each state is averaged with its statistic by Bures transport and spectrally clipped, its inverse root preconditions the momentum, and the weights are updated; the Euclidean moving average is the dashed alternative">
 </p>
 
-**BuresMomentum** is a matrix optimizer in the Shampoo family. Like Shampoo, it keeps a left and a right Kronecker factor for every weight matrix, and these factors are running averages of positive-definite gradient statistics. Nearly every such method forms the averages with a Euclidean moving average. BuresMomentum instead moves each factor along the **Bures–Wasserstein geodesic** toward its new statistic; this step is the optimal-transport average of the corresponding Gaussian covariances. Momentum, inverse roots, norm matching, and weight decay are unchanged, and no hyperparameter is added.
+**BuresMomentum** is a matrix optimizer in the Shampoo family. Like Shampoo, it keeps a left and a right Kronecker factor for every weight matrix, and these factors are running averages of positive-definite gradient statistics. Nearly every such method forms the averages with a Euclidean moving average. BuresMomentum instead moves each factor along the **Bures–Wasserstein geodesic** toward its new statistic. This step is the optimal-transport average of the corresponding Gaussian covariances. Momentum, inverse roots, norm matching, and weight decay are unchanged and no hyperparameter is added, so any optimizer that averages SPD statistics, such as Shampoo, SOAP, or K-FAC, can adopt the change.
 
-- **The Euclidean default is biased.** The Euclidean average exceeds the optimal-transport average by a positive semidefinite gap whose trace is $`\alpha(1-\alpha)`$ times the squared transport distance between state and statistic. A Euclidean preconditioner therefore counts gradient noise as signal and adapts slowly when gradients shrink.
-- **A calibrated state that adapts twice as fast.** The Bures state settles around the Wasserstein barycenter of the statistics with a dimension-free excess risk, and it forgets a large initialization in half the steps.
-- **Guarantees for the update as implemented.** Each preconditioned step keeps a sharp, attained angle with the gradient, and the update reaches stationarity at the order-optimal rate $`O(T^{-1/2})`$ although its preconditioner depends on the current minibatch.
-- **Better and more stable in practice.** Changing only the averaging rule, BuresMomentum beats its Euclidean twin and AdamW in 8 of 9 graph-network and all 4 language-modeling configurations, wins 17 of 18 paired comparisons over repeated runs, and has the smallest run-to-run variance.
+- **The Euclidean default is biased.** The Euclidean average exceeds the optimal-transport average by a positive semidefinite gap whose trace is $`\alpha(1-\alpha)`$ times the squared transport distance between state and statistic. A Euclidean preconditioner therefore treats gradient noise as signal and adapts slowly when gradients shrink.
+- **A calibrated state that adapts twice as fast.** The Bures state settles around the Wasserstein barycenter of the statistics with a dimension-free excess risk, and it forgets a large initialization in half as many steps.
+- **Guarantees for the update as implemented.** The angle between each preconditioned step and the gradient obeys a sharp, attained bound, and the update reaches stationarity at the order-optimal rate $`O(T^{-1/2})`$ even though its preconditioner depends on the current minibatch.
+- **Better and more stable in practice.** With only the averaging rule changed, BuresMomentum outperforms its Euclidean twin and AdamW in 8 of 9 graph-network and all 4 language-modeling configurations, wins 17 of 18 paired comparisons over repeated runs, and has the smallest run-to-run variance.
 
 ## Overview
 
@@ -50,7 +50,7 @@ average them into states $`L_t`$ and $`R_t`$, and precondition with $`L_t^{-1/2}
 \mathbb E\,y_t^2=(\mathbb E\,y_t)^2+\mathrm{Var}\,y_t ,
 ```
 
-so it adds the fluctuation of the statistics to their level, which inflates the state and shrinks every preconditioned step. Because the BW state averages square roots, it also forgets a large initial scale at the square of the Euclidean rate.
+so it adds the fluctuation of the statistics to their level, which inflates the state and shrinks every preconditioned step. Because the BW state averages square roots, it also forgets a large initial scale at the square of the Euclidean rate. Diagonal methods such as Adam average exactly such scalar statistics, one per coordinate.
 
 **Both effects persist for noncommuting matrices.** For a state $`A`$ and a statistic $`S`$, the Euclidean excess is exactly the transport energy between them:
 
@@ -79,7 +79,7 @@ H_\alpha=(1-\alpha)I+\alpha\,T(A,S),\qquad
 T(A,S)=A^{-1/2}\big(A^{1/2}SA^{1/2}\big)^{1/2}A^{-1/2}.
 ```
 
-$`\Gamma_\alpha(A,S)`$ is the two-point Wasserstein barycenter of $`A`$ and $`S`$ with weights $`(1-\alpha,\alpha)`$, that is, McCann's displacement interpolation between $`\mathcal N(0,A)`$ and $`\mathcal N(0,S)`$. When the two matrices commute, with eigenvalues $`a_i`$ and $`b_i`$, it averages standard deviations, $`\lambda_i=\big((1-\alpha)\sqrt{a_i}+\alpha\sqrt{b_i}\big)^2`$; when they do not, it also turns the eigenbasis of the state along the transport path. The weights themselves stay unconstrained: the geometry acts on the optimizer *state*, not on the parameters.
+$`\Gamma_\alpha(A,S)`$ is the two-point Wasserstein barycenter of $`A`$ and $`S`$ with weights $`(1-\alpha,\alpha)`$, that is, McCann's displacement interpolation between $`\mathcal N(0,A)`$ and $`\mathcal N(0,S)`$. When the two matrices commute, with eigenvalues $`a_i`$ and $`b_i`$, it averages standard deviations, $`\lambda_i=\big((1-\alpha)\sqrt{a_i}+\alpha\sqrt{b_i}\big)^2`$. When they do not commute, it also rotates the eigenbasis of the state along the transport path. The weights stay unconstrained, and the geometry acts on the optimizer *state*, not on the parameters.
 
 | | Euclidean twin | **BuresMomentum** |
 |:--|:--|:--|
@@ -115,27 +115,27 @@ s_t=\mathrm{clip}\Big(\frac{\lVert\widehat M_t\rVert_F}{\lVert D_t^0\rVert_F+\va
 \end{aligned}
 ```
 
-The boxed line is the only one that differs from the Euclidean twin. Parameters that are not matrices are updated by AdamW, and matrices with a dimension above the tile size (256 by default) are split into tiles, each with its own states and cached roots.
+The boxed line is the only one that differs from the Euclidean twin. Non-matrix parameters are updated by AdamW, and matrices with a dimension above the tile size (256 by default) are split into tiles, each with its own states and cached roots.
 
 </details>
 
 ## Theory at a glance
 
-The results are stated precisely and proved in the accompanying paper; the scripts in [`experiments/tests/`](experiments/tests) check the key identities numerically.
+The results are stated precisely and proved in the accompanying paper. The scripts in [`experiments/tests/`](experiments/tests) check the key identities numerically.
 
 | Result | Statement (informal) and what it means for the optimizer |
 |:--|:--|
 | **Transport gap** | $`\Gamma_\alpha(A,S)`$ is the unique two-point BW barycenter, and $`(1-\alpha)A+\alpha S-\Gamma_\alpha(A,S)\succeq0`$ with trace $`\alpha(1-\alpha)\,d_{\mathrm{BW}}^2(A,S)`$.<br>*The BW state always has the larger inverse root, so every step of the Euclidean twin is smaller.* |
-| **Calibrated state** | For i.i.d. commuting statistics $`S_t=O\,\mathrm{diag}(Y_t^2)\,O^\top`$, the Bures state is centered at the barycenter $`O\,\mathrm{diag}\big((\mathbb E Y_t)^2\big)O^\top`$, and the stationary error of its square root is $`\alpha v/(2-\alpha)`$ with $`v=\mathbb E\lVert Y_t-\mathbb E Y_t\rVert^2`$. The Euclidean state settles at $`\mathbb E S_t`$, which adds $`\mathrm{Var}\,Y_t`$.<br>*The preconditioner does not count gradient noise as signal.* |
+| **Calibrated state** | For i.i.d. commuting statistics $`S_t=O\,\mathrm{diag}(Y_t^2)\,O^\top`$, the Bures state is centered at the barycenter $`O\,\mathrm{diag}\big((\mathbb E Y_t)^2\big)O^\top`$, and the stationary error of its square root is $`\alpha v/(2-\alpha)`$ with $`v=\mathbb E\lVert Y_t-\mathbb E Y_t\rVert^2`$. The Euclidean state settles at $`\mathbb E S_t`$, which adds $`\mathrm{Var}\,Y_t`$.<br>*The preconditioner does not treat gradient noise as signal.* |
 | **Fast adaptation** | From $`c_0I`$ toward a statistic $`sI`$ far below the matching floor $`s_-`$, the crossing times of the floor satisfy $`t_{\mathrm B}/t_{\mathrm E}\to 1/2`$ as $`s\to0`$.<br>*The optimizer leaves the matching floor in about half the steps, without a larger $`\alpha`$ and without a higher noise floor.* |
 | **Sharp descent** | The norm-matched direction of tile $`j`$ satisfies $`\langle g_j,d_j\rangle\ge\gamma_j\lVert g_j\rVert^2`$, where $`\gamma_j=2\sqrt{\kappa_j}/(1+\kappa_j)`$ is attained.<br>*No analysis of this update can improve the angle, and eigenvalue clipping keeps it bounded away from zero.* |
 | **Order-optimal rate** | With a preconditioner computed from the same minibatch as the gradient, and tuned $`\beta_1`$ and $`\eta`$, the update satisfies $`\tfrac1T\sum_{t}\mathbb E\lVert\nabla f(\theta_t)\rVert^2\le\sqrt{6\sqrt3}\,\kappa\sqrt{L_f\Delta_f\sigma^2/T}+O\big(\kappa\sigma^2\log T/T\big)`$.<br>*The guarantee covers the update as implemented and matches the $`T^{-1/2}`$ lower bound.* |
 | **Stationary law** | The clipped chain has a unique invariant law, with Gaussian fluctuations of order $`\sqrt\alpha`$ around the BW barycenter $`C_\star`$ and excess risk $`\alpha D_\star/4+o(\alpha)`$, where $`D_\star=\mathbb E\,d_{\mathrm{BW}}^2(C_\star,S)`$.<br>*A constant $`\alpha`$ costs an amount that does not depend on the dimension.* |
-| **PAC-Bayes posterior** | The extra cost of a Gaussian posterior shaped by the state has a closed form. It grows only logarithmically in the condition number of the mismatch between the state and the curvature-regularized precision, and it vanishes exactly when the two are proportional.<br>*A state that tracks curvature pays little for shaping the posterior.* |
+| **PAC-Bayes posterior** | The extra cost of a Gaussian posterior shaped by the state has a closed form. It grows only logarithmically in the condition number of the mismatch between the state and the curvature-regularized precision, and it vanishes exactly when the two are proportional.<br>*A state that tracks curvature loses little by shaping the posterior.* |
 
 ## Results
 
-We compare BuresMomentum with its Euclidean twin, which differs only in the averaging rule, and with AdamW. Within a comparison, all optimizers share the architecture, initialization, data order, budget, and learning rate. Checkpoints are selected on validation data, and each test set is evaluated once after training.
+We compare BuresMomentum with its Euclidean twin, which differs only in the averaging rule, and with AdamW. In each comparison, all optimizers share the architecture, initialization, data order, budget, and learning rate. Checkpoints are selected on validation data, and each test set is evaluated once after training.
 
 ### Main results
 
@@ -220,7 +220,7 @@ We compare BuresMomentum with its Euclidean twin, which differs only in the aver
   </tbody>
 </table>
 
-**Graphs: the averaging rule decides whether deep networks train.** BuresMomentum is the best optimizer in eight of the nine graph configurations and has the highest mean accuracy, far ahead of its Euclidean twin; the one exception, CiteSeer/GAT, is within one point. **Language models: an early lead that persists.** It attains the lowest perplexity in all four LSTM configurations, and its lead over the twin grows with both width and corpus size. **Vision heads: a gain on a shared backbone.** AdamW trains the backbone in every arm, so only the optimizer of the head changes; BuresMomentum is still ahead of AdamW everywhere, by about two points on CIFAR-100, and ahead of or tied with its twin.
+**Graphs: the averaging rule decides whether deep networks train.** BuresMomentum is the best optimizer in eight of the nine graph configurations and has the highest mean accuracy, far ahead of its Euclidean twin. The one exception, CiteSeer/GAT, is within one point. **Language models: an early lead that persists.** It reaches the lowest perplexity in all four LSTM configurations, and its lead over the twin grows with both width and corpus size. **Vision heads: a gain on a shared backbone.** AdamW trains the backbone in every run, so only the optimizer of the head changes. BuresMomentum still beats AdamW everywhere, by about two points on CIFAR-100, and it matches or beats its twin.
 
 > [!TIP]
 > **Takeaway.** Changing only the averaging rule turns a preconditioner that can stall into the best or tied-best optimizer in 16 of the 17 configurations.
@@ -234,7 +234,7 @@ We compare BuresMomentum with its Euclidean twin, which differs only in the aver
   <i><b>Figure 2. Validation curves.</b> (a)–(c) Validation accuracy of graph networks, evaluated every five epochs (faint) and averaged over 20 epochs (bold). (d)–(f) Validation perplexity of LSTM language models.</i>
 </p>
 
-Both matrix methods begin on a plateau whose length is set by how fast their states adapt. The Bures state sheds its initial scale at the square of the Euclidean rate, so BuresMomentum leaves the plateau several hundred epochs before its Euclidean twin, which never leaves it on the eight-layer GCNII within the budget. AdamW rises first but levels off lower on GCNII. On the language models the lead of BuresMomentum opens within the first thousand updates, while its twin is still on the plateau, and lasts until the end of training.
+Both matrix methods begin on a plateau whose length depends on how fast their states adapt. The Bures state loses its initial scale at the square of the Euclidean rate, so BuresMomentum leaves the plateau several hundred epochs before its Euclidean twin, which never leaves it on the eight-layer GCNII within the budget. AdamW rises first but levels off lower on GCNII. On the language models the lead of BuresMomentum appears within the first thousand updates, while its twin is still on the plateau, and lasts until the end of training.
 
 ### Is the gain stable across runs?
 
@@ -245,7 +245,7 @@ Both matrix methods begin on a plateau whose length is set by how fast their sta
   <i><b>Figure 3. Test accuracy in three independent runs</b> of three graph settings. Bars span the runs, dots mark single runs, and ticks mark their mean; panel (a) has a broken axis.</i>
 </p>
 
-We repeated three graph settings with two further independent runs at the same learning rate and budget; the settings were chosen after the first runs. BuresMomentum is both the most accurate and the most predictable optimizer: it has the best mean in every setting, wins 17 of the 18 paired comparisons with the two references, and its runs span the narrowest range. On Cora/GCNII the Euclidean twin fails in every run, while BuresMomentum stays near 80%.
+We repeated three graph settings with two more independent runs at the same learning rate and budget. The settings were chosen after the first runs. BuresMomentum is both the most accurate and the most predictable optimizer. It has the best mean in every setting, wins 17 of the 18 paired comparisons with the two references, and its runs span the narrowest range. On Cora/GCNII the Euclidean twin fails in every run, while BuresMomentum stays near 80%.
 
 ### Where does the gain come from?
 
@@ -256,9 +256,9 @@ We repeated three graph settings with two further independent runs at the same l
   <i><b>Figure 4. State adaptation and plateau length on Cora</b> (two-layer GCN, β<sub>2</sub>&nbsp;=&nbsp;0.99). (a) Largest eigenvalue of the left state, recorded (circles) and predicted (lines); t<sub>B</sub> and t<sub>E</sub> mark when each state crosses the floor s<sub>−</sub>&nbsp;=&nbsp;0.1. (b)–(d) Training loss for the floors s<sub>−</sub>&nbsp;=&nbsp;10<sup>−1</sup>, 10<sup>−3</sup>, and 10<sup>−5</sup>.</i>
 </p>
 
-**Adaptation speed.** Starting from the identity, the Bures state should contract at the square of the Euclidean rate and reach the matching floor $`s_-`$ in about half the steps. The recorded states in Figure 4a confirm both predictions: the largest eigenvalue of the Bures state is the square of the Euclidean one, both follow the closed-form prediction over five orders of magnitude, and the crossing times $`t_{\mathrm B}\approx115`$ and $`t_{\mathrm E}\approx229`$ have the predicted ratio $`\tfrac12`$. Below the floor the matching gain grows, so the floor decides when fast progress begins (Figure 4b–d). At $`s_-=0.1`$, BuresMomentum leaves the plateau after about 450 epochs and its twin after about 800; at $`s_-=10^{-3}`$ only BuresMomentum leaves it within the budget; at $`s_-=10^{-5}`$ neither does. The same mechanism produces the plateaus in Figure 2.
+**Adaptation speed.** Starting from the identity, the Bures state should contract at the square of the Euclidean rate and reach the matching floor $`s_-`$ in about half the steps. The recorded states in Figure 4a confirm both predictions. The largest eigenvalue of the Bures state is the square of the Euclidean one, both follow the closed-form prediction over five orders of magnitude, and the crossing times $`t_{\mathrm B}\approx115`$ and $`t_{\mathrm E}\approx229`$ have the predicted ratio $`\tfrac12`$. Once a state is below the floor, the matching gain grows, so the floor determines when fast progress begins (Figure 4b–d). At $`s_-=0.1`$, BuresMomentum leaves the plateau after about 450 epochs and its twin after about 800. At $`s_-=10^{-3}`$, only BuresMomentum leaves it within the budget, and at $`s_-=10^{-5}`$ neither does. The same mechanism produces the plateaus in Figure 2.
 
-**Ablations.** Table 2 changes one component at a time. Removing either Kronecker factor costs over 30 points, and removing both reduces the method to momentum SGD. The eigenframe of the state, by contrast, hardly matters: keeping only its diagonal, rotating it, or permuting its eigenvectors leaves the selected accuracy within half a point. The gain therefore comes from how the *spectrum* of the state evolves. Norm matching and momentum keep the final iterate stable.
+**Ablations.** Table 2 changes one component at a time. Removing either Kronecker factor costs over 30 points, and removing both reduces the method to momentum SGD. The eigenframe of the state, by contrast, hardly matters. Keeping only its diagonal, rotating it, or permuting its eigenvectors changes the selected accuracy by less than half a point. The gain therefore comes from how the *spectrum* of the state evolves. Norm matching and momentum keep the final iterate stable.
 
 <p align="center"><b>Table 2.</b> Ablations on Cora (two-layer GCN). Selected and Final: test accuracy (%) at the validation-selected and at the final checkpoint when one component is changed.</p>
 
@@ -291,7 +291,7 @@ We repeated three graph settings with two further independent runs at the same l
   <i><b>Figure 5. Distance to the BW barycenter</b> of a static population of 8×8 noncommuting statistics, for four averaging rules with α&nbsp;=&nbsp;0.01 started at the identity.</i>
 </p>
 
-Only the Bures state settles at the BW barycenter. The Euclidean state passes near the barycenter on its way to the arithmetic mean, where it settles, as the theory predicts; log-Euclidean and affine-invariant averaging settle at about the same distance. At the end of the run the Bures state is about five times closer than any other rule.
+Only the Bures state settles at the BW barycenter. The Euclidean state passes near the barycenter on its way to the arithmetic mean, where it settles, as the theory predicts, and log-Euclidean and affine-invariant averaging end up no closer. At the end of the run the Bures state is about five times closer than any other rule.
 
 ### Do the predicted constants hold?
 
@@ -505,7 +505,7 @@ If you find this work useful, please cite:
 
 ```bibtex
 @misc{buresmomentum2026,
-  title        = {{BuresMomentum}: Optimal-Transport Averaging for Matrix Preconditioners},
+  title        = {{BuresMomentum}: Optimal-Transport Averaging for Adaptive Optimization},
   author       = {{BuresMomentum contributors}},
   year         = {2026},
   howpublished = {\url{https://github.com/Hik289/manifold-momentum-optimization}}

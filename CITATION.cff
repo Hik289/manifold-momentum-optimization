@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: If you use this repository, please cite it using the metadata below.
-title: 'BuresMomentum: Optimal-Transport Averaging for Matrix Preconditioners'
+title: 'BuresMomentum: Optimal-Transport Averaging for Adaptive Optimization'
 type: software
 authors:
 - name: BuresMomentum contributors

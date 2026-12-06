@@ -1,3 +1,5 @@
+<div align="center">
+
 <h1 align="center">BuresMomentum: Optimal-Transport Averaging for Adaptive Optimization</h1>
 
 <p align="center">
@@ -12,15 +14,17 @@
 </p>
 
 <p align="center">
-  <a href="#overview">Overview</a> &nbsp;·&nbsp;
-  <a href="#method">Method</a> &nbsp;·&nbsp;
-  <a href="#theory-at-a-glance">Theory</a> &nbsp;·&nbsp;
-  <a href="#results">Results</a> &nbsp;·&nbsp;
-  <a href="#installation">Installation</a> &nbsp;·&nbsp;
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#reproducing-the-results">Reproduce</a> &nbsp;·&nbsp;
-  <a href="#citation">Citation</a>
+  <a href="#-overview"><b>Overview</b></a> &nbsp;·&nbsp;
+  <a href="#-method"><b>Method</b></a> &nbsp;·&nbsp;
+  <a href="#-theory-at-a-glance"><b>Theory</b></a> &nbsp;·&nbsp;
+  <a href="#-results"><b>Results</b></a> &nbsp;·&nbsp;
+  <a href="#-installation"><b>Installation</b></a> &nbsp;·&nbsp;
+  <a href="#-quick-start"><b>Quick start</b></a> &nbsp;·&nbsp;
+  <a href="#-reproducing-the-results"><b>Reproduce</b></a> &nbsp;·&nbsp;
+  <a href="#-citation"><b>Citation</b></a>
 </p>
+
+</div>
 
 <p align="center">
   <img src="assets/fig_buresmomentum_method.png" width="100%" alt="BuresMomentum at a glance: the gradient forms the momentum and two SPD statistics, each state is averaged with its statistic by Bures transport and spectrally clipped, its inverse root preconditions the momentum, and the weights are updated; the Euclidean moving average is the dashed alternative">
@@ -33,7 +37,7 @@
 - **Guarantees for the update as implemented.** The angle between each preconditioned step and the gradient obeys a sharp, attained bound, and the update reaches stationarity at the order-optimal rate $`O(T^{-1/2})`$ even though its preconditioner depends on the current minibatch.
 - **Better and more stable in practice.** With only the averaging rule changed, BuresMomentum outperforms its Euclidean twin and AdamW in 8 of 9 graph-network and all 4 language-modeling configurations, wins 17 of 18 paired comparisons over repeated runs, and has the smallest run-to-run variance.
 
-## Overview
+## 📖 Overview
 
 Adaptive optimizers precondition each update with running averages of gradient second moments. For a weight matrix $`W\in\mathbb R^{m\times n}`$ with stochastic gradient $`G_t`$, Shampoo-type methods form two symmetric positive-definite (SPD) statistics,
 
@@ -62,7 +66,7 @@ D_\alpha=\big[(1-\alpha)A+\alpha S\big]-\Gamma_\alpha(A,S)=\alpha(1-\alpha)\,(T-
 
 where $`\Gamma_\alpha`$ is the BW geodesic step defined below, $`T=T(A,S)`$ is the optimal transport map from $`\mathcal N(0,A)`$ to $`\mathcal N(0,S)`$, and $`d_{\mathrm{BW}}`$ is the 2-Wasserstein distance between the two Gaussians.
 
-## Method
+## 🧩 Method
 
 ### The one-line change
 
@@ -119,7 +123,7 @@ The boxed line is the only one that differs from the Euclidean twin. Non-matrix 
 
 </details>
 
-## Theory at a glance
+## 📐 Theory at a glance
 
 The results are stated precisely and proved in the accompanying paper. The scripts in [`experiments/tests/`](experiments/tests) check the key identities numerically.
 
@@ -133,7 +137,7 @@ The results are stated precisely and proved in the accompanying paper. The scrip
 | **Stationary law** | The clipped chain has a unique invariant law, with Gaussian fluctuations of order $`\sqrt\alpha`$ around the BW barycenter $`C_\star`$ and excess risk $`\alpha D_\star/4+o(\alpha)`$, where $`D_\star=\mathbb E\,d_{\mathrm{BW}}^2(C_\star,S)`$.<br>*A constant $`\alpha`$ costs an amount that does not depend on the dimension.* |
 | **PAC-Bayes posterior** | The extra cost of a Gaussian posterior shaped by the state has a closed form. It grows only logarithmically in the condition number of the mismatch between the state and the curvature-regularized precision, and it vanishes exactly when the two are proportional.<br>*A state that tracks curvature loses little by shaping the posterior.* |
 
-## Results
+## 📊 Results
 
 We compare BuresMomentum with its Euclidean twin, which differs only in the averaging rule, and with AdamW. In each comparison, all optimizers share the architecture, initialization, data order, budget, and learning rate. Checkpoints are selected on validation data, and each test set is evaluated once after training.
 
@@ -347,7 +351,9 @@ The noise floor holds to within 6% over a 60-fold range of $`\alpha`$, noise and
 
 </details>
 
-## Installation
+<a name="installation"></a>
+
+## 💻 Installation
 
 BuresMomentum needs Python 3.10 or newer and PyTorch 2.1 or newer:
 
@@ -366,7 +372,7 @@ python -m pip install -e ".[experiments]"
 python -m pip install -e ".[graph]"
 ```
 
-## Quick start
+## 🚀 Quick start
 
 `MatrixOptimizer` is a drop-in `torch.optim.Optimizer`. Every two-dimensional parameter receives Kronecker states; all other parameters are updated by AdamW inside the same optimizer.
 
@@ -412,7 +418,7 @@ python examples/quickstart.py
 
 </details>
 
-**Check the transport gap yourself.** The geometric primitives live in `bures.core`. A few lines confirm the identity from the [Overview](#overview):
+**Check the transport gap yourself.** The geometric primitives live in `bures.core`. A few lines confirm the identity from the [Overview](#-overview):
 
 ```python
 import torch
@@ -429,7 +435,7 @@ print(torch.linalg.eigvalsh(gap).min() >= -1e-12)                    # the gap i
 print(torch.trace(gap), alpha * (1 - alpha) * bw_distance(A, S) ** 2)  # its trace is the transport energy
 ```
 
-## Reproducing the results
+## 🧪 Reproducing the results
 
 **Settings.** Unless stated otherwise, the matrix optimizers use $`\beta_1=0.9`$, $`\beta_2=0.99`$, $`\tau_{\mathrm{root}}=10`$, $`[s_-,s_+]=[0.1,10]`$, and decoupled weight decay $`10^{-4}`$. The learning rate is $`10^{-3}`$ for graphs and $`3\cdot10^{-4}`$ for language and vision; the Cora diagnostics and ablations use a two-layer GCN at $`10^{-2}`$. The main comparison and the repeated runs cap tiles at 64 (`block` in their job files), and the Cora diagnostics and ablations use the default of 256. Each run writes a JSON record with its full history to `experiments/extension/results/`.
 
@@ -484,7 +490,7 @@ manifold-momentum-optimization/
 
 </details>
 
-## Tests
+## ✅ Tests
 
 The numerical checks cover SPD matrices, BW transport, the covariance updates, split matrix tiles, cached inverse roots, and lower-precision states. GitHub Actions runs them, together with the CPU demo, on every push and pull request:
 
@@ -499,7 +505,7 @@ Figure 1 is drawn from [`assets/method_layout.json`](assets/method_layout.json) 
 python assets/draw_method_update.py
 ```
 
-## Citation
+## 📝 Citation
 
 If you find this work useful, please cite:
 
@@ -512,6 +518,6 @@ If you find this work useful, please cite:
 }
 ```
 
-## License
+## 📜 License
 
 The code is released under the [MIT License](LICENSE). Each dataset keeps its own license.

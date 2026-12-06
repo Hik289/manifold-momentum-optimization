@@ -47,7 +47,7 @@ average them into states $`L_t`$ and $`R_t`$, and precondition with $`L_t^{-1/2}
 **One dimension already shows the difference.** For scalar statistics $`S_t=y_t^2`$, the BW average is the square of an EMA of the standard deviations $`y_t`$ and settles near $`(\mathbb E\,y_t)^2`$. The Euclidean EMA settles at
 
 ```math
-\mathbb E\,y_t^2=(\mathbb E\,y_t)^2+\operatorname{Var}y_t ,
+\mathbb E\,y_t^2=(\mathbb E\,y_t)^2+\mathrm{Var}\,y_t ,
 ```
 
 so it adds the fluctuation of the statistics to their level, which inflates the state and shrinks every preconditioned step. Because the BW state averages square roots, it also forgets a large initial scale at the square of the Euclidean rate.
@@ -57,7 +57,7 @@ so it adds the fluctuation of the statistics to their level, which inflates the 
 ```math
 D_\alpha=\big[(1-\alpha)A+\alpha S\big]-\Gamma_\alpha(A,S)=\alpha(1-\alpha)\,(T-I)\,A\,(T-I)\succeq 0,
 \qquad
-\operatorname{tr}D_\alpha=\alpha(1-\alpha)\,d_{\mathrm{BW}}^2(A,S),
+\mathrm{tr}\,D_\alpha=\alpha(1-\alpha)\,d_{\mathrm{BW}}^2(A,S),
 ```
 
 where $`\Gamma_\alpha`$ is the BW geodesic step defined below, $`T=T(A,S)`$ is the optimal transport map from $`\mathcal N(0,A)`$ to $`\mathcal N(0,S)`$, and $`d_{\mathrm{BW}}`$ is the 2-Wasserstein distance between the two Gaussians.
@@ -110,7 +110,7 @@ The two optimizers differ in this single line, so every comparison between them 
 &\boxed{\;L_t=\Pi_{[a,b]}\,\Gamma_\alpha(L_{t-1},S_L),\qquad R_t=\Pi_{[a,b]}\,\Gamma_\alpha(R_{t-1},S_R)\;}\qquad\text{Euclidean twin: } L_t=\Pi_{[a,b]}\big[(1-\alpha)L_{t-1}+\alpha S_L\big]\\
 &\text{if } t=1 \text{ or } t\bmod\tau_{\mathrm{root}}=0:\qquad \widetilde L_t^{-1/2}=L_t^{-1/2},\qquad \widetilde R_t^{-1/2}=R_t^{-1/2}\\
 &D_t^0=\widetilde L_t^{-1/2}\,\widehat M_t\,\widetilde R_t^{-1/2},\qquad
-s_t=\operatorname{clip}\Big(\frac{\lVert\widehat M_t\rVert_F}{\lVert D_t^0\rVert_F+\varepsilon_{\mathrm{norm}}},\,s_-,\,s_+\Big)\\
+s_t=\mathrm{clip}\Big(\frac{\lVert\widehat M_t\rVert_F}{\lVert D_t^0\rVert_F+\varepsilon_{\mathrm{norm}}},\,s_-,\,s_+\Big)\\
 &W_{t+1}=(1-\eta_t\lambda_{\mathrm{wd}})\,W_t-\eta_t\,s_t\,D_t^0
 \end{aligned}
 ```

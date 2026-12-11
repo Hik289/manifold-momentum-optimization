@@ -5,6 +5,10 @@ type: software
 authors:
 - name: BuresMomentum contributors
 repository-code: https://github.com/Hik289/manifold-momentum-optimization
+abstract: >-
+  BuresMomentum is a drop-in change to Shampoo-type matrix optimizers that
+  averages the preconditioner's positive-definite gradient statistics along the
+  Bures-Wasserstein geodesic instead of with a Euclidean moving average.
 license: MIT
 keywords:
 - optimization

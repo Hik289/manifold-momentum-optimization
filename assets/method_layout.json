@@ -2332,7 +2332,7 @@
     1560,
     340
    ],
-   "text": "$s_t=\\mathrm{clip}\\!\\left(\\frac{\\|\\widehat M_t\\|_F}{\\|D_t^0\\|_F+\\varepsilon_{\\mathrm{norm}}},s_-,s_+\\right)$",
+   "text": "$s_t=\\mathrm{clip}\\!\\left(\\frac{\\Vert \\widehat M_t\\Vert _F}{\\Vert D_t^0\\Vert _F+\\varepsilon_{\\mathrm{norm}}},s_-,s_+\\right)$",
    "color": "#131518",
    "bold": false
   },
